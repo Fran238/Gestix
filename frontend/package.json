@@ -1,0 +1,20 @@
+{
+  "name": "gestix-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ionic/core": "^8.4.1",
+    "ionicons": "^7.4.0",
+    "lucide": "^0.475.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}
