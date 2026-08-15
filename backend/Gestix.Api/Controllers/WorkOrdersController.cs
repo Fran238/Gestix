@@ -54,22 +54,73 @@ namespace Gestix.Api.Controllers
             return Ok(order);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] WorkOrder order)
+        public class CreateWorkOrderDto
         {
-            if (order.ClientId <= 0)
+            public int? ClientId { get; set; }
+            public string? ClientName { get; set; }
+            public string? ClientPhone { get; set; }
+            public string DeviceType { get; set; } = "Laptop";
+            public string Brand { get; set; } = string.Empty;
+            public string Model { get; set; } = string.Empty;
+            public string SerialNumber { get; set; } = string.Empty;
+            public string Passcode { get; set; } = string.Empty;
+            public string AccessoriesReceived { get; set; } = string.Empty;
+            public string ReportedIssue { get; set; } = string.Empty;
+            public string Priority { get; set; } = "Normal";
+            public decimal FinalCost { get; set; }
+            public decimal AdvancePayment { get; set; }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateWorkOrderDto dto)
+        {
+            int clientId = dto.ClientId ?? 0;
+
+            // Si se escribió un nombre rápido de cliente, crearlo o asociarlo automáticamente
+            if (clientId <= 0 && !string.IsNullOrWhiteSpace(dto.ClientName))
             {
-                return BadRequest(new { message = "Debe asignar un cliente para la orden." });
+                var existingClient = await _context.Clients.FirstOrDefaultAsync(c => c.FullName.ToLower() == dto.ClientName.Trim().ToLower());
+                if (existingClient != null)
+                {
+                    clientId = existingClient.Id;
+                }
+                else
+                {
+                    var newClient = new Client
+                    {
+                        FullName = dto.ClientName.Trim(),
+                        Phone = dto.ClientPhone?.Trim() ?? string.Empty,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Clients.Add(newClient);
+                    await _context.SaveChangesAsync();
+                    clientId = newClient.Id;
+                }
+            }
+
+            if (clientId <= 0)
+            {
+                return BadRequest(new { message = "Por favor ingrese el nombre del cliente." });
             }
 
             int count = await _context.WorkOrders.CountAsync() + 1;
-            order.OrderNumber = $"GSTX-OST-{count:D4}";
-            order.EntryDate = DateTime.UtcNow;
-
-            if (string.IsNullOrWhiteSpace(order.Status))
+            var order = new WorkOrder
             {
-                order.Status = "Recibido";
-            }
+                OrderNumber = $"GSTX-OST-{count:D4}",
+                ClientId = clientId,
+                DeviceType = dto.DeviceType,
+                Brand = dto.Brand?.Trim() ?? "",
+                Model = dto.Model?.Trim() ?? "",
+                SerialNumber = dto.SerialNumber?.Trim() ?? "",
+                Passcode = dto.Passcode?.Trim() ?? "",
+                AccessoriesReceived = dto.AccessoriesReceived?.Trim() ?? "",
+                ReportedIssue = dto.ReportedIssue?.Trim() ?? "",
+                Priority = dto.Priority,
+                FinalCost = dto.FinalCost,
+                AdvancePayment = dto.AdvancePayment,
+                Status = "Recibido",
+                EntryDate = DateTime.UtcNow
+            };
 
             _context.WorkOrders.Add(order);
             await _context.SaveChangesAsync();
@@ -99,7 +150,6 @@ namespace Gestix.Api.Controllers
             order.Status = updated.Status;
             order.Priority = updated.Priority;
             order.AssignedTechnician = updated.AssignedTechnician;
-            order.EstimatedCost = updated.EstimatedCost;
             order.FinalCost = updated.FinalCost;
             order.AdvancePayment = updated.AdvancePayment;
             order.PromisedDate = updated.PromisedDate;

@@ -63,7 +63,7 @@ body {
 
 @media (min-width: 1024px) {
   #app {
-    max-width: 1100px; /* Modo responsivo amplio para taller con tablet/computadora */
+    max-width: 1100px;
   }
 }
 
@@ -245,15 +245,6 @@ p {
   animation: fadeIn 0.3s ease-out forwards;
 }
 
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 15px rgba(37, 99, 235, 0.2); }
-  50% { box-shadow: 0 0 25px rgba(37, 99, 235, 0.45); }
-}
-
-.pulse-glow {
-  animation: pulseGlow 2.5s infinite;
-}
-
 /* Modales */
 .modal-backdrop {
   position: fixed;
@@ -293,4 +284,23 @@ p {
 @keyframes slideUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+/* ESTILOS DE IMPRESIÓN / EXPORTACIÓN A PDF */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  header, nav, .btn-primary, .btn-secondary, .btn-icon, .modal-backdrop, .no-print {
+    display: none !important;
+  }
+  #app {
+    max-width: 100% !important;
+    box-shadow: none !important;
+  }
+  .print-area {
+    display: block !important;
+    padding: 20px;
+  }
 }

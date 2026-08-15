@@ -55,19 +55,61 @@ namespace Gestix.Api.Controllers
             return Ok(quotation);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Quotation quotation)
+        public class CreateQuotationDto
         {
-            if (quotation.ClientId <= 0)
+            public int? ClientId { get; set; }
+            public string? ClientName { get; set; }
+            public string? ClientPhone { get; set; }
+            public string Title { get; set; } = string.Empty;
+            public string Notes { get; set; } = string.Empty;
+            public decimal TaxRate { get; set; } = 0;
+            public List<QuotationItem> Items { get; set; } = new();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateQuotationDto dto)
+        {
+            int clientId = dto.ClientId ?? 0;
+            if (clientId <= 0 && !string.IsNullOrWhiteSpace(dto.ClientName))
             {
-                return BadRequest(new { message = "Debe asignar un cliente." });
+                var existingClient = await _context.Clients.FirstOrDefaultAsync(c => c.FullName.ToLower() == dto.ClientName.Trim().ToLower());
+                if (existingClient != null)
+                {
+                    clientId = existingClient.Id;
+                }
+                else
+                {
+                    var newClient = new Client
+                    {
+                        FullName = dto.ClientName.Trim(),
+                        Phone = dto.ClientPhone?.Trim() ?? string.Empty,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Clients.Add(newClient);
+                    await _context.SaveChangesAsync();
+                    clientId = newClient.Id;
+                }
+            }
+
+            if (clientId <= 0)
+            {
+                return BadRequest(new { message = "Debe ingresar el nombre del cliente." });
             }
 
             int count = await _context.Quotations.CountAsync() + 1;
-            quotation.QuotationNumber = $"GSTX-COT-{count:D4}";
-            quotation.CreatedAt = DateTime.UtcNow;
+            var quotation = new Quotation
+            {
+                QuotationNumber = $"GSTX-COT-{count:D4}",
+                ClientId = clientId,
+                Title = dto.Title,
+                Notes = dto.Notes,
+                TaxRate = dto.TaxRate,
+                Status = "Pendiente",
+                CreatedAt = DateTime.UtcNow,
+                ValidUntil = DateTime.UtcNow.AddDays(15),
+                Items = dto.Items
+            };
 
-            // Recalcular Subtotal y Total
             decimal subtotal = 0;
             foreach (var item in quotation.Items)
             {

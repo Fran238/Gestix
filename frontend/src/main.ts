@@ -4,6 +4,9 @@ import { api, UserSession } from './services/api';
 let activeTab = 'dashboard';
 let currentUser: UserSession | null = null;
 
+// Símbolo de moneda: Córdobas Nicaragüenses
+const CURRENCY = 'C$';
+
 // Inicialización de la aplicación
 async function initApp() {
   const appContainer = document.getElementById('app');
@@ -19,7 +22,7 @@ async function initApp() {
 }
 
 // ----------------------------------------------------
-// 1. VISTA DE LOGIN
+// 1. VISTA DE LOGIN (Sin campos predefinidos / Credenciales admin y 1234)
 // ----------------------------------------------------
 function renderLogin(container: HTMLElement) {
   container.innerHTML = `
@@ -29,7 +32,7 @@ function renderLogin(container: HTMLElement) {
           <i class="fa-solid fa-laptop-medical" style="font-size: 2rem; color: #FFFFFF;"></i>
         </div>
         <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--brand-primary); letter-spacing: -0.03em;">GESTIX</h1>
-        <p style="font-size: 0.95rem; color: var(--text-muted); margin-top: 0.25rem;">Control y Administración de Talleres</p>
+        <p style="font-size: 0.95rem; color: var(--text-muted); margin-top: 0.25rem;">Gestión y Administración de Talleres</p>
       </div>
 
       <div class="glow-card" style="box-shadow: var(--shadow-glow); border-radius: 20px; padding: 2rem;">
@@ -37,27 +40,21 @@ function renderLogin(container: HTMLElement) {
         
         <form id="loginForm">
           <div class="form-group">
-            <label><i class="fa-solid fa-envelope" style="margin-right: 6px; color: var(--brand-accent);"></i> Correo Electrónico</label>
-            <input type="email" id="loginEmail" class="form-control" placeholder="admin@gestix.com" value="admin@gestix.com" required />
+            <label><i class="fa-solid fa-user" style="margin-right: 6px; color: var(--brand-accent);"></i> Usuario</label>
+            <input type="text" id="loginEmail" class="form-control" placeholder="Ingrese su usuario" required autofocus />
           </div>
 
           <div class="form-group" style="margin-bottom: 1.75rem;">
             <label><i class="fa-solid fa-lock" style="margin-right: 6px; color: var(--brand-accent);"></i> Contraseña</label>
-            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" value="Admin123*" required />
+            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
           </div>
 
           <div id="loginError" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 1rem; display: none; text-align: center;"></div>
 
           <button type="submit" class="btn-primary" style="width: 100%; padding: 0.9rem; font-size: 1rem; border-radius: 12px;">
-            <i class="fa-solid fa-right-to-bracket"></i> Ingresar al Sistema
+            <i class="fa-solid fa-right-to-bracket"></i> Entrar
           </button>
         </form>
-
-        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px dashed #e2e8f0; font-size: 0.8rem; color: var(--text-muted); text-align: center;">
-          <strong>Cuentas de Acceso Rápido Demo:</strong><br>
-          <span style="display:inline-block; margin-top:4px;">🔑 <b>Admin</b>: admin@gestix.com (Pass: Admin123*)</span><br>
-          <span style="display:inline-block; margin-top:2px;">🔧 <b>Técnico</b>: tecnico@gestix.com (Pass: Tecnico123*)</span>
-        </div>
       </div>
     </div>
   `;
@@ -76,18 +73,18 @@ function renderLogin(container: HTMLElement) {
       currentUser = res.user;
       renderMainLayout(container);
     } else {
-      errDiv.innerText = res.message || 'Error al iniciar sesión';
+      errDiv.innerText = res.message || 'Usuario o contraseña incorrectos';
       errDiv.style.display = 'block';
     }
   });
 }
 
 // ----------------------------------------------------
-// 2. LAYOUT PRINCIPAL (HEADER + BODY + BOTTOM NAV MOBILE)
+// 2. LAYOUT PRINCIPAL
 // ----------------------------------------------------
 function renderMainLayout(container: HTMLElement) {
   container.innerHTML = `
-    <!-- Header Superior Iluminado -->
+    <!-- Header Superior -->
     <header style="background: #ffffff; padding: 0.85rem 1.25rem; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between;">
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <div style="width: 36px; height: 36px; background: var(--brand-gradient); border-radius: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(37,99,235,0.3);">
@@ -111,10 +108,10 @@ function renderMainLayout(container: HTMLElement) {
       </div>
     </header>
 
-    <!-- Contenido Dinámico de las Vistas -->
+    <!-- Contenido Principal -->
     <main id="mainContent" style="flex: 1; padding: 1.25rem; padding-bottom: 5.5rem; overflow-y: auto;"></main>
 
-    <!-- Barra de Navegación Móvil Inferior Iluminada -->
+    <!-- Barra Móvil Inferior -->
     <nav style="position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 0.5rem 0.25rem; z-index: 100; box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);">
       <button class="nav-item ${activeTab === 'dashboard' ? 'active' : ''}" data-tab="dashboard">
         <i class="fa-solid fa-chart-pie"></i>
@@ -178,7 +175,6 @@ function renderMainLayout(container: HTMLElement) {
     </style>
   `;
 
-  // Listeners de navegación
   const navButtons = container.querySelectorAll('.nav-item');
   navButtons.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -192,19 +188,15 @@ function renderMainLayout(container: HTMLElement) {
     });
   });
 
-  // Logout
-  const logoutBtn = document.getElementById('btnLogout');
-  logoutBtn?.addEventListener('click', () => {
-    if (confirm('¿Desea cerrar la sesión actual?')) {
+  document.getElementById('btnLogout')?.addEventListener('click', () => {
+    if (confirm('¿Desea cerrar la sesión?')) {
       api.logout();
       currentUser = null;
       renderLogin(container);
     }
   });
 
-  // Botón Recepción Rápida en Header
-  const headerNewOrder = document.getElementById('btnHeaderNewOrder');
-  headerNewOrder?.addEventListener('click', () => {
+  document.getElementById('btnHeaderNewOrder')?.addEventListener('click', () => {
     activeTab = 'reception';
     const recBtn = container.querySelector('[data-tab="reception"]');
     navButtons.forEach(b => b.classList.remove('active'));
@@ -216,7 +208,6 @@ function renderMainLayout(container: HTMLElement) {
   renderActiveView();
 }
 
-// Renderizar la vista según pestaña activa
 function renderActiveView() {
   const main = document.getElementById('mainContent');
   if (!main) return;
@@ -234,7 +225,7 @@ function renderActiveView() {
 }
 
 // ----------------------------------------------------
-// 3. MÓDULO DASHBOARD
+// 3. MÓDULO DASHBOARD (Con Moneda en Córdobas C$)
 // ----------------------------------------------------
 async function renderDashboardView(container: HTMLElement) {
   container.innerHTML = `
@@ -250,18 +241,17 @@ async function renderDashboardView(container: HTMLElement) {
 
     container.innerHTML = `
       <div class="animate-fade">
-        <!-- Saludo y Estado -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
           <div>
             <h1 style="font-size: 1.35rem; color: var(--brand-primary);">Hola, ${currentUser?.fullName.split(' ')[0]} 👋</h1>
             <p style="font-size: 0.85rem; color: var(--text-muted);">Resumen operativo y finanzas en tiempo real</p>
           </div>
-          <span class="badge badge-success" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);">
-            <i class="fa-solid fa-circle-check" style="margin-right: 4px;"></i> Sistema Online
+          <span class="badge badge-success" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">
+            <i class="fa-solid fa-circle-check" style="margin-right: 4px;"></i> Online
           </span>
         </div>
 
-        <!-- Tarjetas KPIs Iluminadas -->
+        <!-- Tarjetas KPIs -->
         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; margin-bottom: 1.5rem;">
           
           <div class="glow-card" style="border-left: 4px solid #2563eb;">
@@ -290,7 +280,7 @@ async function renderDashboardView(container: HTMLElement) {
               </div>
             </div>
             <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">
-              Listos para cobrar y entregar
+              Listos para entregar
             </div>
           </div>
 
@@ -298,14 +288,14 @@ async function renderDashboardView(container: HTMLElement) {
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
               <div>
                 <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">FACTURADO</span>
-                <h3 style="font-size: 1.4rem; color: var(--brand-primary); margin-top: 2px;">$${kpis.totalBilled.toFixed(2)}</h3>
+                <h3 style="font-size: 1.3rem; color: var(--brand-primary); margin-top: 2px;">${CURRENCY} ${kpis.totalBilled.toFixed(2)}</h3>
               </div>
               <div style="width: 36px; height: 36px; background: #fffbeb; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--warning);">
-                <i class="fa-solid fa-dollar-sign"></i>
+                <i class="fa-solid fa-receipt"></i>
               </div>
             </div>
             <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--danger);">
-              Por cobrar: $${kpis.pendingToCollect.toFixed(2)}
+              Por cobrar: ${CURRENCY} ${kpis.pendingToCollect.toFixed(2)}
             </div>
           </div>
 
@@ -326,7 +316,7 @@ async function renderDashboardView(container: HTMLElement) {
 
         </div>
 
-        <!-- Accesos Rápidos con Efecto Glow -->
+        <!-- Accesos Rápidos -->
         <div style="margin-bottom: 1.5rem;">
           <h3 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: var(--brand-primary);">Acciones Rápidas</h3>
           <div style="display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.4rem;">
@@ -350,9 +340,9 @@ async function renderDashboardView(container: HTMLElement) {
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-            ${recentOrders.length === 0 ? '<p style="font-size: 0.85rem;">No hay órdenes registradas.</p>' : ''}
+            ${recentOrders.length === 0 ? '<p style="font-size: 0.85rem; color: var(--text-muted);">No hay órdenes activas registradas.</p>' : ''}
             ${recentOrders.map((o: any) => `
-              <div class="glow-card glow-card-interactive order-card-item" data-id="${o.id}">
+              <div class="glow-card glow-card-interactive" style="padding: 0.9rem;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.35rem;">
                   <div>
                     <span style="font-weight: 800; font-size: 0.88rem; color: var(--brand-primary);">${o.orderNumber}</span>
@@ -377,7 +367,7 @@ async function renderDashboardView(container: HTMLElement) {
             </h3>
             <div style="display: flex; flex-direction: column; gap: 0.5rem;">
               ${criticalStock.map((p: any) => `
-                <div style="background: #fff; padding: 0.75rem 1rem; border-radius: 12px; border: 1px solid #fee2e2; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm);">
+                <div style="background: #fff; padding: 0.75rem 1rem; border-radius: 12px; border: 1px solid #fee2e2; display: flex; justify-content: space-between; align-items: center;">
                   <div>
                     <div style="font-weight: 700; font-size: 0.85rem; color: var(--brand-primary);">${p.name}</div>
                     <div style="font-size: 0.72rem; color: var(--text-muted);">${p.sku} • ${p.category}</div>
@@ -392,7 +382,6 @@ async function renderDashboardView(container: HTMLElement) {
       </div>
     `;
 
-    // Eventos de botones del dashboard
     document.getElementById('dashBtnNewRec')?.addEventListener('click', () => {
       activeTab = 'reception';
       renderActiveView();
@@ -421,19 +410,17 @@ async function renderDashboardView(container: HTMLElement) {
       <div style="text-align: center; padding: 2rem; color: var(--danger);">
         <i class="fa-solid fa-triangle-exclamation" style="font-size: 2rem;"></i>
         <p style="margin-top: 0.5rem;">Error al cargar datos del Dashboard.</p>
-        <p style="font-size: 0.8rem; color: var(--text-muted);">Asegúrate de que la API de .NET esté en ejecución.</p>
       </div>
     `;
   }
 }
 
 // ----------------------------------------------------
-// 4. MÓDULO INVENTARIOS (Con Búsqueda, SKU Auto, Anti-duplicados y Stock +/-)
+// 4. MÓDULO INVENTARIOS (Con Búsqueda, SKU Auto, Anti-duplicados y Córdobas)
 // ----------------------------------------------------
 async function renderInventoryView(container: HTMLElement) {
   container.innerHTML = `
     <div class="animate-fade">
-      <!-- Header del Módulo -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <div>
           <h1 style="font-size: 1.35rem; color: var(--brand-primary);">Inventario & Repuestos</h1>
@@ -446,20 +433,10 @@ async function renderInventoryView(container: HTMLElement) {
         ` : ''}
       </div>
 
-      <!-- Buscador y Filtros en Tiempo Real -->
       <div class="glow-card" style="padding: 0.85rem; margin-bottom: 1rem;">
-        <div style="position: relative; margin-bottom: 0.6rem;">
+        <div style="position: relative;">
           <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--brand-accent);"></i>
           <input type="text" id="inventorySearch" class="form-control" placeholder="Buscar por Nombre, SKU, Categoría..." style="padding-left: 2.5rem;" />
-        </div>
-
-        <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem;">
-          <button class="filter-cat active" data-cat="Todos">Todos</button>
-          <button class="filter-cat" data-cat="Memorias RAM">RAM</button>
-          <button class="filter-cat" data-cat="Almacenamiento SSD">SSD</button>
-          <button class="filter-cat" data-cat="Pantallas">Pantallas</button>
-          <button class="filter-cat" data-cat="Refrigeración">Térmico</button>
-          <button class="filter-cat" data-cat="Alimentación">Cargadores</button>
         </div>
       </div>
 
@@ -469,39 +446,20 @@ async function renderInventoryView(container: HTMLElement) {
         </div>
       </div>
     </div>
-
-    <style>
-      .filter-cat {
-        background: #f1f5f9;
-        border: none;
-        padding: 0.35rem 0.75rem;
-        border-radius: 8px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: var(--text-muted);
-        white-space: nowrap;
-        cursor: pointer;
-      }
-      .filter-cat.active {
-        background: var(--brand-primary);
-        color: #ffffff;
-      }
-    </style>
   `;
 
-  let currentCat = 'Todos';
   const listDiv = document.getElementById('inventoryList') as HTMLDivElement;
   const searchInput = document.getElementById('inventorySearch') as HTMLInputElement;
 
   async function loadProducts() {
     try {
-      const products = await api.getProducts(searchInput.value, currentCat);
+      const products = await api.getProducts(searchInput.value);
       if (products.length === 0) {
         listDiv.innerHTML = `
           <div style="text-align: center; padding: 2.5rem; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1;">
             <i class="fa-solid fa-box-open" style="font-size: 2.5rem; color: #94a3b8; margin-bottom: 0.5rem;"></i>
-            <p style="font-weight: 700; color: var(--brand-primary);">No se encontraron productos</p>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Prueba con otros términos o registra un nuevo producto.</p>
+            <p style="font-weight: 700; color: var(--brand-primary);">El inventario está vacío</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Agrega un nuevo producto para comenzar.</p>
           </div>
         `;
         return;
@@ -523,13 +481,13 @@ async function renderInventoryView(container: HTMLElement) {
                 ${p.stock} unid.
               </span>
               <div style="font-weight: 800; font-size: 1.1rem; color: var(--brand-primary); margin-top: 0.3rem;">
-                $${p.salePrice.toFixed(2)}
+                ${CURRENCY} ${p.salePrice.toFixed(2)}
               </div>
             </div>
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid #f1f5f9;">
-            <span style="font-size: 0.75rem; color: var(--text-muted);">Costo: $${p.costPrice.toFixed(2)}</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Costo: ${CURRENCY} ${p.costPrice.toFixed(2)}</span>
 
             <div style="display: flex; gap: 0.4rem;">
               ${currentUser?.canAdjustStock ? `
@@ -548,7 +506,6 @@ async function renderInventoryView(container: HTMLElement) {
         </div>
       `).join('');
 
-      // Listeners de Stock +/-
       listDiv.querySelectorAll('.btn-stock-adjust').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = Number(btn.getAttribute('data-id'));
@@ -558,7 +515,6 @@ async function renderInventoryView(container: HTMLElement) {
         });
       });
 
-      // Listeners de Editar Producto
       listDiv.querySelectorAll('.btn-edit-product').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = Number(btn.getAttribute('data-id'));
@@ -572,17 +528,7 @@ async function renderInventoryView(container: HTMLElement) {
     }
   }
 
-  // Eventos de búsqueda y filtro
   searchInput.addEventListener('input', () => loadProducts());
-
-  container.querySelectorAll('.filter-cat').forEach(btn => {
-    btn.addEventListener('click', () => {
-      container.querySelectorAll('.filter-cat').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentCat = btn.getAttribute('data-cat') || 'Todos';
-      loadProducts();
-    });
-  });
 
   document.getElementById('btnNewProduct')?.addEventListener('click', () => {
     openNewProductModal(loadProducts);
@@ -591,7 +537,6 @@ async function renderInventoryView(container: HTMLElement) {
   loadProducts();
 }
 
-// Modal para Agregar Producto (con SKU automático y validación anti-duplicados)
 function openNewProductModal(onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -609,48 +554,39 @@ function openNewProductModal(onSuccess?: () => void) {
       <form id="newProductForm">
         <div class="form-group">
           <label>Nombre del Producto *</label>
-          <input type="text" id="prodName" class="form-control" placeholder="Ej: Memoria RAM DDR4 16GB" required />
+          <input type="text" id="prodName" class="form-control" placeholder="Nombre del repuesto o artículo" required />
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
             <label>Categoría</label>
-            <select id="prodCat" class="form-control">
-              <option value="Memorias RAM">Memorias RAM</option>
-              <option value="Almacenamiento SSD">Almacenamiento SSD</option>
-              <option value="Pantallas">Pantallas</option>
-              <option value="Refrigeración">Refrigeración</option>
-              <option value="Alimentación">Alimentación</option>
-              <option value="Teclados">Teclados</option>
-              <option value="General">General / Varios</option>
-            </select>
+            <input type="text" id="prodCat" class="form-control" placeholder="Ej: Memorias, Pantallas, Cargador" />
           </div>
 
           <div class="form-group">
-            <label>Ubicación en Taller</label>
-            <input type="text" id="prodLocation" class="form-control" placeholder="Estante A-1" value="Estante A-1" />
+            <label>Ubicación</label>
+            <input type="text" id="prodLocation" class="form-control" placeholder="Estante A-1" />
           </div>
         </div>
 
-        <!-- SKU con Generación Automática -->
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label>Código SKU (Identificador Único)</label>
+            <label>Código SKU</label>
             <span id="btnAutoSku" style="font-size: 0.75rem; color: var(--brand-accent); font-weight: 700; cursor: pointer;">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Generar Automático
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Generar SKU
             </span>
           </div>
-          <input type="text" id="prodSku" class="form-control" placeholder="Se generará automáticamente si se deja vacío" />
+          <input type="text" id="prodSku" class="form-control" placeholder="Automático al guardar si está vacío" />
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
-            <label>Precio Costo ($)</label>
-            <input type="number" step="0.01" id="prodCost" class="form-control" placeholder="0.00" value="0.00" required />
+            <label>Precio Costo (${CURRENCY})</label>
+            <input type="number" step="0.01" id="prodCost" class="form-control" placeholder="0.00" />
           </div>
 
           <div class="form-group">
-            <label>Precio Venta ($) *</label>
+            <label>Precio Venta (${CURRENCY}) *</label>
             <input type="number" step="0.01" id="prodPrice" class="form-control" placeholder="0.00" required />
           </div>
         </div>
@@ -658,7 +594,7 @@ function openNewProductModal(onSuccess?: () => void) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
             <label>Stock Inicial</label>
-            <input type="number" id="prodStock" class="form-control" placeholder="0" value="1" required />
+            <input type="number" id="prodStock" class="form-control" placeholder="1" value="1" required />
           </div>
 
           <div class="form-group">
@@ -668,8 +604,8 @@ function openNewProductModal(onSuccess?: () => void) {
         </div>
 
         <div class="form-group">
-          <label>Descripción / Notas Técnicas</label>
-          <textarea id="prodDesc" class="form-control" rows="2" placeholder="Detalles de compatibilidad o especificaciones"></textarea>
+          <label>Descripción</label>
+          <textarea id="prodDesc" class="form-control" rows="2" placeholder="Detalles o especificaciones"></textarea>
         </div>
 
         <div id="modalError" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 0.8rem; display: none; background: #fee2e2; padding: 0.6rem; border-radius: 8px;"></div>
@@ -685,14 +621,12 @@ function openNewProductModal(onSuccess?: () => void) {
   `;
 
   document.body.appendChild(modalDiv);
-
   const close = () => modalDiv.remove();
   modalDiv.querySelector('#modalClose')?.addEventListener('click', close);
   modalDiv.querySelector('#modalCancel')?.addEventListener('click', close);
 
-  // Auto SKU
   modalDiv.querySelector('#btnAutoSku')?.addEventListener('click', async () => {
-    const cat = (modalDiv.querySelector('#prodCat') as HTMLSelectElement).value;
+    const cat = (modalDiv.querySelector('#prodCat') as HTMLInputElement).value || 'General';
     const name = (modalDiv.querySelector('#prodName') as HTMLInputElement).value || 'Producto';
     const res = await api.generateSku(cat, name);
     if (res.sku) {
@@ -700,7 +634,6 @@ function openNewProductModal(onSuccess?: () => void) {
     }
   });
 
-  // Envío con validación anti-duplicados
   const form = modalDiv.querySelector('#newProductForm') as HTMLFormElement;
   const errDiv = modalDiv.querySelector('#modalError') as HTMLDivElement;
 
@@ -710,7 +643,7 @@ function openNewProductModal(onSuccess?: () => void) {
 
     const productData = {
       name: (modalDiv.querySelector('#prodName') as HTMLInputElement).value,
-      category: (modalDiv.querySelector('#prodCat') as HTMLSelectElement).value,
+      category: (modalDiv.querySelector('#prodCat') as HTMLInputElement).value,
       location: (modalDiv.querySelector('#prodLocation') as HTMLInputElement).value,
       sku: (modalDiv.querySelector('#prodSku') as HTMLInputElement).value,
       costPrice: parseFloat((modalDiv.querySelector('#prodCost') as HTMLInputElement).value) || 0,
@@ -731,7 +664,6 @@ function openNewProductModal(onSuccess?: () => void) {
   });
 }
 
-// Modal para Editar Producto
 function openEditProductModal(product: any, onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -760,7 +692,7 @@ function openEditProductModal(product: any, onSuccess?: () => void) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
             <label>Categoría</label>
-            <input type="text" id="editCat" class="form-control" value="${product.category}" required />
+            <input type="text" id="editCat" class="form-control" value="${product.category}" />
           </div>
 
           <div class="form-group">
@@ -771,12 +703,12 @@ function openEditProductModal(product: any, onSuccess?: () => void) {
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
-            <label>Precio Costo ($)</label>
-            <input type="number" step="0.01" id="editCost" class="form-control" value="${product.costPrice}" required />
+            <label>Precio Costo (${CURRENCY})</label>
+            <input type="number" step="0.01" id="editCost" class="form-control" value="${product.costPrice}" />
           </div>
 
           <div class="form-group">
-            <label>Precio Venta ($) *</label>
+            <label>Precio Venta (${CURRENCY}) *</label>
             <input type="number" step="0.01" id="editPrice" class="form-control" value="${product.salePrice}" required />
           </div>
         </div>
@@ -846,7 +778,6 @@ function openEditProductModal(product: any, onSuccess?: () => void) {
   });
 }
 
-// Modal para Ajustar Stock (+ / -) con Razón de Auditoría
 function openStockAdjustModal(productId: number, productName: string, currentStock: number, onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -881,19 +812,13 @@ function openStockAdjustModal(productId: number, productName: string, currentSto
         </div>
 
         <div class="form-group">
-          <label>Cantidad de Unidades</label>
-          <input type="number" id="adjustQty" class="form-control" placeholder="1" value="1" min="1" required />
+          <label>Cantidad</label>
+          <input type="number" id="adjustQty" class="form-control" value="1" min="1" required />
         </div>
 
         <div class="form-group">
-          <label>Motivo del Ajuste</label>
-          <select id="adjustReason" class="form-control">
-            <option value="Compra / Reabastecimiento">Compra / Reabastecimiento de proveedor</option>
-            <option value="Uso en Reparación de Taller">Uso en Reparación de Taller</option>
-            <option value="Merma o Repuesto Dañado">Merma o Repuesto Dañado</option>
-            <option value="Ajuste de Conteo Físico">Ajuste de Conteo Físico</option>
-            <option value="Devolución de Garantía">Devolución de Garantía</option>
-          </select>
+          <label>Motivo</label>
+          <input type="text" id="adjustReason" class="form-control" placeholder="Ej: Compra, Uso en taller, etc." value="Ajuste general" />
         </div>
 
         <div id="stockError" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 0.8rem; display: none; background: #fee2e2; padding: 0.6rem; border-radius: 8px;"></div>
@@ -922,7 +847,7 @@ function openStockAdjustModal(productId: number, productName: string, currentSto
 
     const type = (modalDiv.querySelector('input[name="adjustType"]:checked') as HTMLInputElement).value;
     const qty = parseInt((modalDiv.querySelector('#adjustQty') as HTMLInputElement).value) || 0;
-    const reason = (modalDiv.querySelector('#adjustReason') as HTMLSelectElement).value;
+    const reason = (modalDiv.querySelector('#adjustReason') as HTMLInputElement).value;
 
     const quantityChange = type === 'add' ? qty : -qty;
 
@@ -938,7 +863,7 @@ function openStockAdjustModal(productId: number, productName: string, currentSto
 }
 
 // ----------------------------------------------------
-// 5. MÓDULO RECEPCIÓN DE EQUIPOS (Órdenes de Servicio)
+// 5. MÓDULO RECEPCIÓN DE EQUIPOS (Con Impresión / PDF y Datos Simplificados)
 // ----------------------------------------------------
 async function renderReceptionView(container: HTMLElement) {
   container.innerHTML = `
@@ -953,17 +878,8 @@ async function renderReceptionView(container: HTMLElement) {
         </button>
       </div>
 
-      <!-- Filtros de Estado -->
       <div class="glow-card" style="padding: 0.85rem; margin-bottom: 1rem;">
-        <input type="text" id="orderSearch" class="form-control" placeholder="Buscar por # Orden, Cliente, Marca..." style="margin-bottom: 0.6rem;" />
-        <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem;">
-          <button class="filter-status active" data-status="Todos">Todos</button>
-          <button class="filter-status" data-status="Recibido">Recibido</button>
-          <button class="filter-status" data-status="Diagnostico">Diagnóstico</button>
-          <button class="filter-status" data-status="EnReparacion">En Reparación</button>
-          <button class="filter-status" data-status="Listo">Listo</button>
-          <button class="filter-status" data-status="Entregado">Entregado</button>
-        </div>
+        <input type="text" id="orderSearch" class="form-control" placeholder="Buscar por # Orden, Cliente, Marca..." />
       </div>
 
       <div id="ordersList" style="display: flex; flex-direction: column; gap: 0.75rem;">
@@ -972,38 +888,20 @@ async function renderReceptionView(container: HTMLElement) {
         </div>
       </div>
     </div>
-
-    <style>
-      .filter-status {
-        background: #f1f5f9;
-        border: none;
-        padding: 0.35rem 0.75rem;
-        border-radius: 8px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: var(--text-muted);
-        white-space: nowrap;
-        cursor: pointer;
-      }
-      .filter-status.active {
-        background: var(--brand-primary);
-        color: #ffffff;
-      }
-    </style>
   `;
 
-  let currentStatus = 'Todos';
   const listDiv = document.getElementById('ordersList') as HTMLDivElement;
   const searchInput = document.getElementById('orderSearch') as HTMLInputElement;
 
   async function loadOrders() {
     try {
-      const orders = await api.getWorkOrders(currentStatus, searchInput.value);
+      const orders = await api.getWorkOrders('', searchInput.value);
       if (orders.length === 0) {
         listDiv.innerHTML = `
           <div style="text-align: center; padding: 2.5rem; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1;">
             <i class="fa-solid fa-laptop-medical" style="font-size: 2.5rem; color: #94a3b8; margin-bottom: 0.5rem;"></i>
             <p style="font-weight: 700; color: var(--brand-primary);">No hay órdenes registradas</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Ingresa un equipo recibido en el taller.</p>
           </div>
         `;
         return;
@@ -1027,7 +925,7 @@ async function renderReceptionView(container: HTMLElement) {
           </div>
 
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem;">
-            <i class="fa-solid fa-user" style="margin-right: 4px;"></i> Cliente: <b>${o.client?.fullName || 'No asignado'}</b> 
+            <i class="fa-solid fa-user" style="margin-right: 4px;"></i> Cliente: <b>${o.client?.fullName || 'Cliente General'}</b> 
             ${o.client?.phone ? `(${o.client.phone})` : ''}
           </div>
 
@@ -1035,10 +933,12 @@ async function renderReceptionView(container: HTMLElement) {
             <b>Falla reportada:</b> ${o.reportedIssue}
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; padding-top: 0.5rem; border-top: 1px solid #f1f5f9;">
-            <span style="font-weight: 700; color: var(--brand-primary);">Costo: $${o.estimatedCost.toFixed(2)}</span>
-            <button class="btn-secondary btn-order-detail" data-id="${o.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
-              <i class="fa-solid fa-eye"></i> Gestionar Orden
+          <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid #f1f5f9;">
+            <button class="btn-secondary btn-print-order" data-id="${o.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
+              <i class="fa-solid fa-print"></i> Imprimir / PDF
+            </button>
+            <button class="btn-primary btn-order-detail" data-id="${o.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
+              <i class="fa-solid fa-sliders"></i> Gestionar
             </button>
           </div>
         </div>
@@ -1052,21 +952,20 @@ async function renderReceptionView(container: HTMLElement) {
         });
       });
 
+      listDiv.querySelectorAll('.btn-print-order').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-id'));
+          const order = orders.find((item: any) => item.id === id);
+          if (order) printWorkOrderReceipt(order);
+        });
+      });
+
     } catch (err) {
       listDiv.innerHTML = '<p style="color: var(--danger); text-align:center;">Error al cargar órdenes de servicio.</p>';
     }
   }
 
   searchInput.addEventListener('input', () => loadOrders());
-
-  container.querySelectorAll('.filter-status').forEach(btn => {
-    btn.addEventListener('click', () => {
-      container.querySelectorAll('.filter-status').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentStatus = btn.getAttribute('data-status') || 'Todos';
-      loadOrders();
-    });
-  });
 
   document.getElementById('btnNewOrder')?.addEventListener('click', () => {
     openNewOrderModal(loadOrders);
@@ -1075,12 +974,10 @@ async function renderReceptionView(container: HTMLElement) {
   loadOrders();
 }
 
-// Modal para Ingreso de Nuevo Equipo a Reparación
+// Modal Recepción Rápida (Cliente directo sin trabas y sin valor estimado)
 async function openNewOrderModal(onSuccess?: () => void) {
   let clients: any[] = [];
-  try {
-    clients = await api.getClients();
-  } catch (e) {}
+  try { clients = await api.getClients(); } catch (e) {}
 
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -1096,12 +993,18 @@ async function openNewOrderModal(onSuccess?: () => void) {
       </div>
 
       <form id="newOrderForm">
+        <!-- Cliente rápido -->
         <div class="form-group">
-          <label>Cliente Solicitante *</label>
-          <select id="orderClient" class="form-control" required>
-            <option value="">-- Seleccione Cliente --</option>
-            ${clients.map(c => `<option value="${c.id}">${c.fullName} (${c.phone || c.email})</option>`).join('')}
-          </select>
+          <label>Nombre del Cliente *</label>
+          <input type="text" id="orderClientName" class="form-control" placeholder="Escriba el nombre del cliente" list="clientsDatalist" required />
+          <datalist id="clientsDatalist">
+            ${clients.map(c => `<option value="${c.fullName}">${c.phone ? `(${c.phone})` : ''}</option>`).join('')}
+          </datalist>
+        </div>
+
+        <div class="form-group">
+          <label>Teléfono de Contacto</label>
+          <input type="text" id="orderClientPhone" class="form-control" placeholder="Ej: 8888-9999" />
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
@@ -1111,8 +1014,8 @@ async function openNewOrderModal(onSuccess?: () => void) {
               <option value="Laptop">Laptop / Portátil</option>
               <option value="Desktop">Desktop / PC Torre</option>
               <option value="All-in-One">All-in-One</option>
-              <option value="Mac">Mac / MacBook</option>
-              <option value="Consola">Consola de Videojuego</option>
+              <option value="Mac">Mac / Apple</option>
+              <option value="Consola">Consola</option>
             </select>
           </div>
 
@@ -1129,47 +1032,40 @@ async function openNewOrderModal(onSuccess?: () => void) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
             <label>Marca *</label>
-            <input type="text" id="orderBrand" class="form-control" placeholder="Ej: Lenovo, Dell, Asus" required />
+            <input type="text" id="orderBrand" class="form-control" placeholder="Ej: HP, Dell, Lenovo" required />
           </div>
 
           <div class="form-group">
             <label>Modelo *</label>
-            <input type="text" id="orderModel" class="form-control" placeholder="Ej: ThinkPad E14" required />
+            <input type="text" id="orderModel" class="form-control" placeholder="Ej: Pavilion 15" required />
           </div>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
             <label>Número de Serie (S/N)</label>
-            <input type="text" id="orderSerial" class="form-control" placeholder="SN123456" />
+            <input type="text" id="orderSerial" class="form-control" placeholder="Opcional" />
           </div>
 
           <div class="form-group">
             <label>Contraseña / PIN</label>
-            <input type="text" id="orderPass" class="form-control" placeholder="1234 o Patrón" />
+            <input type="text" id="orderPass" class="form-control" placeholder="PIN o patrón" />
           </div>
         </div>
 
         <div class="form-group">
           <label>Accesorios Dejados</label>
-          <input type="text" id="orderAcc" class="form-control" placeholder="Cargador original, Funda, Mouse, etc." />
+          <input type="text" id="orderAcc" class="form-control" placeholder="Ej: Cargador, Funda, etc." />
         </div>
 
         <div class="form-group">
-          <label>Falla Reportada por el Cliente *</label>
-          <textarea id="orderIssue" class="form-control" rows="2" placeholder="Describa el problema detalladamente..." required></textarea>
+          <label>Falla Reportada *</label>
+          <textarea id="orderIssue" class="form-control" rows="2" placeholder="Describa el motivo de ingreso..." required></textarea>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-          <div class="form-group">
-            <label>Costo Estimado ($)</label>
-            <input type="number" step="0.01" id="orderCost" class="form-control" placeholder="0.00" value="0.00" />
-          </div>
-
-          <div class="form-group">
-            <label>Anticipo Recibido ($)</label>
-            <input type="number" step="0.01" id="orderAdvance" class="form-control" placeholder="0.00" value="0.00" />
-          </div>
+        <div class="form-group">
+          <label>Anticipo / Abono Recibido (${CURRENCY})</label>
+          <input type="number" step="0.01" id="orderAdvance" class="form-control" placeholder="0.00" value="0.00" />
         </div>
 
         <div id="orderError" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 0.8rem; display: none; background: #fee2e2; padding: 0.6rem; border-radius: 8px;"></div>
@@ -1177,7 +1073,7 @@ async function openNewOrderModal(onSuccess?: () => void) {
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
           <button type="button" id="modalCancel" class="btn-secondary" style="flex: 1;">Cancelar</button>
           <button type="submit" class="btn-primary" style="flex: 2;">
-            <i class="fa-solid fa-receipt"></i> Generar Orden
+            <i class="fa-solid fa-receipt"></i> Ingresar Equipo
           </button>
         </div>
       </form>
@@ -1196,8 +1092,15 @@ async function openNewOrderModal(onSuccess?: () => void) {
     e.preventDefault();
     errDiv.style.display = 'none';
 
+    const clientName = (modalDiv.querySelector('#orderClientName') as HTMLInputElement).value;
+    const clientPhone = (modalDiv.querySelector('#orderClientPhone') as HTMLInputElement).value;
+
+    const matchedClient = clients.find(c => c.fullName.toLowerCase() === clientName.trim().toLowerCase());
+
     const orderData = {
-      clientId: parseInt((modalDiv.querySelector('#orderClient') as HTMLSelectElement).value),
+      clientId: matchedClient ? matchedClient.id : null,
+      clientName: clientName,
+      clientPhone: clientPhone,
       deviceType: (modalDiv.querySelector('#orderDeviceType') as HTMLSelectElement).value,
       priority: (modalDiv.querySelector('#orderPriority') as HTMLSelectElement).value,
       brand: (modalDiv.querySelector('#orderBrand') as HTMLInputElement).value,
@@ -1206,15 +1109,16 @@ async function openNewOrderModal(onSuccess?: () => void) {
       passcode: (modalDiv.querySelector('#orderPass') as HTMLInputElement).value,
       accessoriesReceived: (modalDiv.querySelector('#orderAcc') as HTMLInputElement).value,
       reportedIssue: (modalDiv.querySelector('#orderIssue') as HTMLTextAreaElement).value,
-      estimatedCost: parseFloat((modalDiv.querySelector('#orderCost') as HTMLInputElement).value) || 0,
       advancePayment: parseFloat((modalDiv.querySelector('#orderAdvance') as HTMLInputElement).value) || 0,
-      status: "Recibido"
     };
 
     try {
-      await api.createWorkOrder(orderData);
+      const created = await api.createWorkOrder(orderData);
       close();
       if (onSuccess) onSuccess();
+      if (confirm('¿Desea imprimir o guardar el comprobante en PDF de esta orden ahora?')) {
+        printWorkOrderReceipt(created);
+      }
     } catch (err: any) {
       errDiv.innerText = err.message || 'Error al registrar orden.';
       errDiv.style.display = 'block';
@@ -1222,7 +1126,6 @@ async function openNewOrderModal(onSuccess?: () => void) {
   });
 }
 
-// Modal de Detalle y Seguimiento de Orden (Cambiar Estado, Diagnóstico, Solución)
 function openOrderDetailModal(order: any, onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -1238,24 +1141,9 @@ function openOrderDetailModal(order: any, onSuccess?: () => void) {
         </button>
       </div>
 
-      <div class="glow-card" style="margin-bottom: 1.25rem; background: #f8fafc; border: 1px solid #e2e8f0;">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Cliente:</span>
-          <span style="font-weight: 700; font-size: 0.85rem; color: var(--brand-primary);">${order.client?.fullName || 'General'}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Accesorios:</span>
-          <span style="font-size: 0.85rem;">${order.accessoriesReceived || 'Ninguno'}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between;">
-          <span style="font-size: 0.8rem; color: var(--text-muted);">PIN / Contraseña:</span>
-          <span style="font-weight: 700; font-size: 0.85rem; color: var(--brand-accent);">${order.passcode || 'Sin contraseña'}</span>
-        </div>
-      </div>
-
       <form id="orderDetailForm">
         <div class="form-group">
-          <label>Actualizar Estado del Equipo</label>
+          <label>Estado del Equipo</label>
           <select id="editOrderStatus" class="form-control">
             <option value="Recibido" ${order.status === 'Recibido' ? 'selected' : ''}>1. Recibido en taller</option>
             <option value="Diagnostico" ${order.status === 'Diagnostico' ? 'selected' : ''}>2. En Diagnóstico</option>
@@ -1268,29 +1156,24 @@ function openOrderDetailModal(order: any, onSuccess?: () => void) {
 
         <div class="form-group">
           <label>Diagnóstico Técnico</label>
-          <textarea id="editOrderDiagnosis" class="form-control" rows="2" placeholder="Detalles de la revisión">${order.technicalDiagnosis || ''}</textarea>
+          <textarea id="editOrderDiagnosis" class="form-control" rows="2">${order.technicalDiagnosis || ''}</textarea>
         </div>
 
         <div class="form-group">
-          <label>Solución Realizada / Refacciones Usadas</label>
-          <textarea id="editOrderSolution" class="form-control" rows="2" placeholder="Trabajo concluido">${order.solutionDetails || ''}</textarea>
+          <label>Trabajo Realizado</label>
+          <textarea id="editOrderSolution" class="form-control" rows="2">${order.solutionDetails || ''}</textarea>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-          <div class="form-group">
-            <label>Costo Total ($)</label>
-            <input type="number" step="0.01" id="editOrderFinalCost" class="form-control" value="${order.finalCost || order.estimatedCost}" />
-          </div>
-
-          <div class="form-group">
-            <label>Técnico Asignado</label>
-            <input type="text" id="editOrderTech" class="form-control" value="${order.assignedTechnician || currentUser?.fullName || ''}" />
-          </div>
+        <div class="form-group">
+          <label>Costo Total Final (${CURRENCY})</label>
+          <input type="number" step="0.01" id="editOrderFinalCost" class="form-control" value="${order.finalCost || 0}" />
         </div>
 
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-          <button type="button" id="modalCancel" class="btn-secondary" style="flex: 1;">Cerrar</button>
-          <button type="submit" class="btn-primary" style="flex: 2;">
+          <button type="button" id="btnDetailPrint" class="btn-secondary">
+            <i class="fa-solid fa-print"></i> PDF
+          </button>
+          <button type="submit" class="btn-primary" style="flex: 1;">
             <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
           </button>
         </div>
@@ -1301,10 +1184,12 @@ function openOrderDetailModal(order: any, onSuccess?: () => void) {
   document.body.appendChild(modalDiv);
   const close = () => modalDiv.remove();
   modalDiv.querySelector('#modalClose')?.addEventListener('click', close);
-  modalDiv.querySelector('#modalCancel')?.addEventListener('click', close);
+
+  modalDiv.querySelector('#btnDetailPrint')?.addEventListener('click', () => {
+    printWorkOrderReceipt(order);
+  });
 
   const form = modalDiv.querySelector('#orderDetailForm') as HTMLFormElement;
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -1314,7 +1199,6 @@ function openOrderDetailModal(order: any, onSuccess?: () => void) {
       technicalDiagnosis: (modalDiv.querySelector('#editOrderDiagnosis') as HTMLTextAreaElement).value,
       solutionDetails: (modalDiv.querySelector('#editOrderSolution') as HTMLTextAreaElement).value,
       finalCost: parseFloat((modalDiv.querySelector('#editOrderFinalCost') as HTMLInputElement).value) || 0,
-      assignedTechnician: (modalDiv.querySelector('#editOrderTech') as HTMLInputElement).value,
     };
 
     await api.updateWorkOrder(order.id, updated);
@@ -1324,7 +1208,7 @@ function openOrderDetailModal(order: any, onSuccess?: () => void) {
 }
 
 // ----------------------------------------------------
-// 6. MÓDULO COTIZACIONES
+// 6. MÓDULO COTIZACIONES (Con Impresión / PDF y Moneda Córdobas)
 // ----------------------------------------------------
 async function renderQuotationsView(container: HTMLElement) {
   container.innerHTML = `
@@ -1371,25 +1255,27 @@ async function renderQuotationsView(container: HTMLElement) {
                 ${q.status}
               </span>
             </div>
-            <h3 style="font-size: 1.15rem; color: var(--brand-primary);">$${q.total.toFixed(2)}</h3>
+            <h3 style="font-size: 1.15rem; color: var(--brand-primary);">${CURRENCY} ${q.total.toFixed(2)}</h3>
           </div>
 
           <div style="font-weight: 700; font-size: 0.88rem; color: var(--brand-primary); margin-bottom: 0.2rem;">${q.title}</div>
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">
-            Cliente: <b>${q.client?.fullName || 'General'}</b>
+            Cliente: <b>${q.client?.fullName || 'Cliente General'}</b>
           </div>
 
           <div style="background: #f8fafc; padding: 0.6rem; border-radius: 8px; font-size: 0.75rem; margin-bottom: 0.6rem;">
             ${q.items.map((it: any) => `
               <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
                 <span>${it.quantity}x ${it.description}</span>
-                <b>$${it.subtotal.toFixed(2)}</b>
+                <b>${CURRENCY} ${it.subtotal.toFixed(2)}</b>
               </div>
             `).join('')}
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.75rem; color: var(--text-muted);">IVA (${q.taxRate}%): $${q.taxAmount.toFixed(2)}</span>
+            <button class="btn-secondary btn-print-quot" data-id="${q.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
+              <i class="fa-solid fa-print"></i> Imprimir / PDF
+            </button>
             ${q.status === 'Pendiente' ? `
               <button class="btn-primary btn-approve-quot" data-id="${q.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
                 <i class="fa-solid fa-check"></i> Aprobar
@@ -1398,6 +1284,14 @@ async function renderQuotationsView(container: HTMLElement) {
           </div>
         </div>
       `).join('');
+
+      listDiv.querySelectorAll('.btn-print-quot').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-id'));
+          const q = quots.find((item: any) => item.id === id);
+          if (q) printQuotationReceipt(q);
+        });
+      });
 
       listDiv.querySelectorAll('.btn-approve-quot').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -1419,14 +1313,9 @@ async function renderQuotationsView(container: HTMLElement) {
   loadQuotations();
 }
 
-// Modal Crear Cotización
 async function openNewQuotationModal(onSuccess?: () => void) {
   let clients: any[] = [];
-  let products: any[] = [];
-  try {
-    clients = await api.getClients();
-    products = await api.getProducts();
-  } catch (e) {}
+  try { clients = await api.getClients(); } catch (e) {}
 
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -1443,20 +1332,20 @@ async function openNewQuotationModal(onSuccess?: () => void) {
 
       <form id="quotForm">
         <div class="form-group">
-          <label>Cliente *</label>
-          <select id="quotClient" class="form-control" required>
-            <option value="">-- Seleccione Cliente --</option>
-            ${clients.map(c => `<option value="${c.id}">${c.fullName}</option>`).join('')}
-          </select>
+          <label>Nombre del Cliente *</label>
+          <input type="text" id="quotClientName" class="form-control" placeholder="Escriba el nombre del cliente" list="quotClientsDatalist" required />
+          <datalist id="quotClientsDatalist">
+            ${clients.map(c => `<option value="${c.fullName}"></option>`).join('')}
+          </datalist>
         </div>
 
         <div class="form-group">
           <label>Título / Asunto</label>
-          <input type="text" id="quotTitle" class="form-control" placeholder="Ej: Cotización Reparación Pantalla y Memoria" required />
+          <input type="text" id="quotTitle" class="form-control" placeholder="Ej: Reparación y mantenimiento" required />
         </div>
 
         <div style="margin: 1rem 0; padding-top: 0.5rem; border-top: 1px solid #e2e8f0;">
-          <label style="font-size: 0.85rem; font-weight: 700; color: var(--brand-primary);">Conceptos / Repuestos</label>
+          <label style="font-size: 0.85rem; font-weight: 700; color: var(--brand-primary);">Conceptos (${CURRENCY})</label>
           <div id="quotItemsList" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem;"></div>
           
           <button type="button" id="btnAddQuotItem" class="btn-secondary" style="margin-top: 0.5rem; font-size: 0.8rem; padding: 0.4rem 0.8rem; width: 100%;">
@@ -1465,14 +1354,14 @@ async function openNewQuotationModal(onSuccess?: () => void) {
         </div>
 
         <div class="form-group">
-          <label>Notas / Garantía</label>
-          <textarea id="quotNotes" class="form-control" rows="2" placeholder="Garantía de 90 días en mano de obra..."></textarea>
+          <label>Notas / Términos</label>
+          <textarea id="quotNotes" class="form-control" rows="2" placeholder="Garantía, validez, etc."></textarea>
         </div>
 
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
           <button type="button" id="modalCancel" class="btn-secondary" style="flex: 1;">Cancelar</button>
           <button type="submit" class="btn-primary" style="flex: 2;">
-            <i class="fa-solid fa-floppy-disk"></i> Guardar Presupuesto
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Cotización
           </button>
         </div>
       </form>
@@ -1494,14 +1383,14 @@ async function openNewQuotationModal(onSuccess?: () => void) {
     row.innerHTML = `
       <input type="text" class="form-control item-desc" placeholder="Descripción" value="${desc}" required />
       <input type="number" class="form-control item-qty" placeholder="Cant" value="${qty}" min="1" required />
-      <input type="number" step="0.01" class="form-control item-price" placeholder="Precio" value="${price}" required />
+      <input type="number" step="0.01" class="form-control item-price" placeholder="Precio (${CURRENCY})" value="${price}" required />
       <button type="button" class="btn-icon btn-del-row" style="width: 38px; height: 38px; color: var(--danger);"><i class="fa-solid fa-trash"></i></button>
     `;
     row.querySelector('.btn-del-row')?.addEventListener('click', () => row.remove());
     itemsList.appendChild(row);
   }
 
-  addItemRow('Mano de obra y diagnóstico especializado', 1, 45.00);
+  addItemRow('Servicio de reparación', 1, 350.00);
 
   modalDiv.querySelector('#btnAddQuotItem')?.addEventListener('click', () => addItemRow());
 
@@ -1509,6 +1398,7 @@ async function openNewQuotationModal(onSuccess?: () => void) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    const clientName = (modalDiv.querySelector('#quotClientName') as HTMLInputElement).value;
     const itemRows = itemsList.querySelectorAll('div');
     const items: any[] = [];
     itemRows.forEach(row => {
@@ -1519,20 +1409,23 @@ async function openNewQuotationModal(onSuccess?: () => void) {
     });
 
     const quotData = {
-      clientId: parseInt((modalDiv.querySelector('#quotClient') as HTMLSelectElement).value),
+      clientName: clientName,
       title: (modalDiv.querySelector('#quotTitle') as HTMLInputElement).value,
       notes: (modalDiv.querySelector('#quotNotes') as HTMLTextAreaElement).value,
       items
     };
 
-    await api.createQuotation(quotData);
+    const created = await api.createQuotation(quotData);
     close();
     if (onSuccess) onSuccess();
+    if (confirm('¿Desea imprimir o guardar el presupuesto en PDF?')) {
+      printQuotationReceipt(created);
+    }
   });
 }
 
 // ----------------------------------------------------
-// 7. MÓDULO FACTURACIÓN
+// 7. MÓDULO FACTURACIÓN (Con Impresión / PDF y Moneda Córdobas)
 // ----------------------------------------------------
 async function renderInvoicesView(container: HTMLElement) {
   container.innerHTML = `
@@ -1579,28 +1472,38 @@ async function renderInvoicesView(container: HTMLElement) {
                 ${inv.paymentStatus}
               </span>
             </div>
-            <h3 style="font-size: 1.2rem; color: var(--brand-primary);">$${inv.total.toFixed(2)}</h3>
+            <h3 style="font-size: 1.2rem; color: var(--brand-primary);">${CURRENCY} ${inv.total.toFixed(2)}</h3>
           </div>
 
           <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
-            Cliente: <b>${inv.client?.fullName || 'General'}</b> • Pago: <b>${inv.paymentMethod}</b>
+            Cliente: <b>${inv.client?.fullName || 'Cliente General'}</b> • Método: <b>${inv.paymentMethod}</b>
           </div>
 
           <div style="background: #f8fafc; padding: 0.6rem; border-radius: 8px; font-size: 0.75rem; margin-bottom: 0.6rem;">
             ${inv.items.map((it: any) => `
               <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
                 <span>${it.quantity}x ${it.description}</span>
-                <b>$${it.subtotal.toFixed(2)}</b>
+                <b>${CURRENCY} ${it.subtotal.toFixed(2)}</b>
               </div>
             `).join('')}
           </div>
 
-          <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted);">
-            <span>Subtotal: $${inv.subtotal.toFixed(2)}</span>
-            <span>IVA (${inv.taxRate}%): $${inv.taxAmount.toFixed(2)}</span>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Total: ${CURRENCY} ${inv.total.toFixed(2)}</span>
+            <button class="btn-secondary btn-print-inv" data-id="${inv.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
+              <i class="fa-solid fa-print"></i> Imprimir / PDF
+            </button>
           </div>
         </div>
       `).join('');
+
+      listDiv.querySelectorAll('.btn-print-inv').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-id'));
+          const inv = invoices.find((item: any) => item.id === id);
+          if (inv) printInvoiceReceipt(inv);
+        });
+      });
 
     } catch (e) {
       listDiv.innerHTML = '<p style="color: var(--danger); text-align:center;">Error al cargar facturas.</p>';
@@ -1614,14 +1517,9 @@ async function renderInvoicesView(container: HTMLElement) {
   loadInvoices();
 }
 
-// Modal Emitir Factura
 async function openNewInvoiceModal(onSuccess?: () => void) {
   let clients: any[] = [];
-  let products: any[] = [];
-  try {
-    clients = await api.getClients();
-    products = await api.getProducts();
-  } catch (e) {}
+  try { clients = await api.getClients(); } catch (e) {}
 
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -1638,11 +1536,11 @@ async function openNewInvoiceModal(onSuccess?: () => void) {
 
       <form id="invForm">
         <div class="form-group">
-          <label>Cliente *</label>
-          <select id="invClient" class="form-control" required>
-            <option value="">-- Seleccione Cliente --</option>
-            ${clients.map(c => `<option value="${c.id}">${c.fullName}</option>`).join('')}
-          </select>
+          <label>Nombre del Cliente *</label>
+          <input type="text" id="invClientName" class="form-control" placeholder="Escriba el nombre del cliente" list="invClientsDatalist" required />
+          <datalist id="invClientsDatalist">
+            ${clients.map(c => `<option value="${c.fullName}"></option>`).join('')}
+          </datalist>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
@@ -1650,8 +1548,8 @@ async function openNewInvoiceModal(onSuccess?: () => void) {
             <label>Método de Pago</label>
             <select id="invPayMethod" class="form-control">
               <option value="Efectivo">Efectivo</option>
-              <option value="Tarjeta">Tarjeta Débito/Crédito</option>
-              <option value="Transferencia">Transferencia Bancaria</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Tarjeta">Tarjeta</option>
             </select>
           </div>
 
@@ -1659,17 +1557,17 @@ async function openNewInvoiceModal(onSuccess?: () => void) {
             <label>Estado del Pago</label>
             <select id="invPayStatus" class="form-control">
               <option value="Pagado">Pagado Total</option>
-              <option value="Pendiente">Pendiente de Pago</option>
+              <option value="Pendiente">Pendiente</option>
             </select>
           </div>
         </div>
 
         <div style="margin: 1rem 0; padding-top: 0.5rem; border-top: 1px solid #e2e8f0;">
-          <label style="font-size: 0.85rem; font-weight: 700; color: var(--brand-primary);">Productos y Servicios Facturados</label>
+          <label style="font-size: 0.85rem; font-weight: 700; color: var(--brand-primary);">Detalle de Cobro (${CURRENCY})</label>
           <div id="invItemsList" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem;"></div>
           
           <button type="button" id="btnAddInvItem" class="btn-secondary" style="margin-top: 0.5rem; font-size: 0.8rem; padding: 0.4rem 0.8rem; width: 100%;">
-            <i class="fa-solid fa-plus"></i> Agregar Línea de Cobro
+            <i class="fa-solid fa-plus"></i> Agregar Concepto
           </button>
         </div>
 
@@ -1690,7 +1588,7 @@ async function openNewInvoiceModal(onSuccess?: () => void) {
 
   const itemsList = modalDiv.querySelector('#invItemsList') as HTMLDivElement;
 
-  function addRow(desc = '', qty = 1, price = 0, prodId?: number) {
+  function addRow(desc = '', qty = 1, price = 0) {
     const row = document.createElement('div');
     row.style.display = 'grid';
     row.style.gridTemplateColumns = '2fr 1fr 1fr auto';
@@ -1698,19 +1596,14 @@ async function openNewInvoiceModal(onSuccess?: () => void) {
     row.innerHTML = `
       <input type="text" class="form-control item-desc" placeholder="Concepto o repuesto" value="${desc}" required />
       <input type="number" class="form-control item-qty" placeholder="Cant" value="${qty}" min="1" required />
-      <input type="number" step="0.01" class="form-control item-price" placeholder="Precio" value="${price}" required />
+      <input type="number" step="0.01" class="form-control item-price" placeholder="Precio (${CURRENCY})" value="${price}" required />
       <button type="button" class="btn-icon btn-del-row" style="width: 38px; height: 38px; color: var(--danger);"><i class="fa-solid fa-trash"></i></button>
     `;
-    (row as any).dataset.productId = prodId || '';
     row.querySelector('.btn-del-row')?.addEventListener('click', () => row.remove());
     itemsList.appendChild(row);
   }
 
-  if (products.length > 0) {
-    addRow(products[0].name, 1, products[0].salePrice, products[0].id);
-  } else {
-    addRow('Servicio Mantenimiento Completo', 1, 35.00);
-  }
+  addRow('Servicio Técnico', 1, 400.00);
 
   modalDiv.querySelector('#btnAddInvItem')?.addEventListener('click', () => addRow());
 
@@ -1718,26 +1611,29 @@ async function openNewInvoiceModal(onSuccess?: () => void) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    const clientName = (modalDiv.querySelector('#invClientName') as HTMLInputElement).value;
     const itemRows = itemsList.querySelectorAll('div');
     const items: any[] = [];
     itemRows.forEach(row => {
       const d = (row.querySelector('.item-desc') as HTMLInputElement)?.value;
       const q = parseInt((row.querySelector('.item-qty') as HTMLInputElement)?.value) || 1;
       const p = parseFloat((row.querySelector('.item-price') as HTMLInputElement)?.value) || 0;
-      const pid = (row as any).dataset.productId ? parseInt((row as any).dataset.productId) : null;
-      if (d) items.push({ description: d, quantity: q, unitPrice: p, productId: pid });
+      if (d) items.push({ description: d, quantity: q, unitPrice: p });
     });
 
     const invData = {
-      clientId: parseInt((modalDiv.querySelector('#invClient') as HTMLSelectElement).value),
+      clientName: clientName,
       paymentMethod: (modalDiv.querySelector('#invPayMethod') as HTMLSelectElement).value,
       paymentStatus: (modalDiv.querySelector('#invPayStatus') as HTMLSelectElement).value,
       items
     };
 
-    await api.createInvoice(invData);
+    const created = await api.createInvoice(invData);
     close();
     if (onSuccess) onSuccess();
+    if (confirm('¿Desea imprimir o guardar el comprobante de factura en PDF?')) {
+      printInvoiceReceipt(created);
+    }
   });
 }
 
@@ -1749,15 +1645,15 @@ async function renderClientsView(container: HTMLElement) {
     <div class="animate-fade">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <div>
-          <h1 style="font-size: 1.35rem; color: var(--brand-primary);">Directorio de Clientes</h1>
-          <p style="font-size: 0.82rem; color: var(--text-muted);">Historial de reparaciones y contactos</p>
+          <h1 style="font-size: 1.35rem; color: var(--brand-primary);">Clientes</h1>
+          <p style="font-size: 0.82rem; color: var(--text-muted);">Directorio de contactos</p>
         </div>
         <button id="btnNewClient" class="btn-primary" style="padding: 0.55rem 0.95rem; font-size: 0.85rem; border-radius: 10px;">
           <i class="fa-solid fa-user-plus"></i> Nuevo
         </button>
       </div>
 
-      <input type="text" id="clientSearch" class="form-control" placeholder="Buscar por Nombre, Teléfono o Correo..." style="margin-bottom: 1rem;" />
+      <input type="text" id="clientSearch" class="form-control" placeholder="Buscar cliente..." style="margin-bottom: 1rem;" />
 
       <div id="clientsList" style="display: flex; flex-direction: column; gap: 0.75rem;">
         <div style="text-align: center; padding: 2rem;">
@@ -1777,7 +1673,7 @@ async function renderClientsView(container: HTMLElement) {
         listDiv.innerHTML = `
           <div style="text-align: center; padding: 2.5rem; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1;">
             <i class="fa-solid fa-users" style="font-size: 2.5rem; color: #94a3b8; margin-bottom: 0.5rem;"></i>
-            <p style="font-weight: 700; color: var(--brand-primary);">No se encontraron clientes</p>
+            <p style="font-weight: 700; color: var(--brand-primary);">No hay clientes registrados</p>
           </div>
         `;
         return;
@@ -1791,19 +1687,11 @@ async function renderClientsView(container: HTMLElement) {
               <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
                 <i class="fa-solid fa-phone" style="color: var(--brand-accent); margin-right: 4px;"></i> ${c.phone || 'Sin teléfono'}
               </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted);">
-                <i class="fa-solid fa-envelope" style="color: var(--brand-accent); margin-right: 4px;"></i> ${c.email || 'Sin correo'}
-              </div>
             </div>
             <div style="width: 36px; height: 36px; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--brand-accent); font-weight: 800;">
-              ${c.fullName.charAt(0)}
+              ${c.fullName.charAt(0).toUpperCase()}
             </div>
           </div>
-          ${c.notes ? `
-            <div style="margin-top: 0.6rem; font-size: 0.75rem; color: var(--text-muted); background: #f8fafc; padding: 0.4rem 0.6rem; border-radius: 6px;">
-              ${c.notes}
-            </div>
-          ` : ''}
         </div>
       `).join('');
 
@@ -1821,7 +1709,6 @@ async function renderClientsView(container: HTMLElement) {
   loadClients();
 }
 
-// Modal Nuevo Cliente
 function openNewClientModal(onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -1842,31 +1729,9 @@ function openNewClientModal(onSuccess?: () => void) {
           <input type="text" id="cliName" class="form-control" placeholder="Ej: Juan Pérez" required />
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-          <div class="form-group">
-            <label>Teléfono / WhatsApp</label>
-            <input type="text" id="cliPhone" class="form-control" placeholder="+52 55 1234 5678" />
-          </div>
-
-          <div class="form-group">
-            <label>Cédula / DNI</label>
-            <input type="text" id="cliDni" class="form-control" placeholder="Identificación" />
-          </div>
-        </div>
-
         <div class="form-group">
-          <label>Correo Electrónico</label>
-          <input type="email" id="cliEmail" class="form-control" placeholder="cliente@correo.com" />
-        </div>
-
-        <div class="form-group">
-          <label>Dirección</label>
-          <input type="text" id="cliAddress" class="form-control" placeholder="Calle, Número, Colonia" />
-        </div>
-
-        <div class="form-group">
-          <label>Notas del Cliente</label>
-          <textarea id="cliNotes" class="form-control" rows="2" placeholder="Preferencias o notas"></textarea>
+          <label>Teléfono</label>
+          <input type="text" id="cliPhone" class="form-control" placeholder="Ej: 8888-0000" />
         </div>
 
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
@@ -1890,10 +1755,6 @@ function openNewClientModal(onSuccess?: () => void) {
     const clientData = {
       fullName: (modalDiv.querySelector('#cliName') as HTMLInputElement).value,
       phone: (modalDiv.querySelector('#cliPhone') as HTMLInputElement).value,
-      identification: (modalDiv.querySelector('#cliDni') as HTMLInputElement).value,
-      email: (modalDiv.querySelector('#cliEmail') as HTMLInputElement).value,
-      address: (modalDiv.querySelector('#cliAddress') as HTMLInputElement).value,
-      notes: (modalDiv.querySelector('#cliNotes') as HTMLTextAreaElement).value,
     };
 
     await api.createClient(clientData);
@@ -1911,7 +1772,7 @@ async function renderUsersView(container: HTMLElement) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <div>
           <h1 style="font-size: 1.35rem; color: var(--brand-primary);">Gestión de Usuarios</h1>
-          <p style="font-size: 0.82rem; color: var(--text-muted);">Asignación de roles y control de permisos</p>
+          <p style="font-size: 0.82rem; color: var(--text-muted);">Asignación de roles y permisos</p>
         </div>
         <button id="btnNewUser" class="btn-primary" style="padding: 0.55rem 0.95rem; font-size: 0.85rem; border-radius: 10px;">
           <i class="fa-solid fa-user-shield"></i> Nuevo
@@ -1937,7 +1798,7 @@ async function renderUsersView(container: HTMLElement) {
             <div>
               <div style="display: flex; align-items: center; gap: 6px;">
                 <h3 style="font-size: 1rem; color: var(--brand-primary);">${u.fullName}</h3>
-                <span class="badge ${u.role === 'Admin' ? 'badge-danger' : u.role === 'Tecnico' ? 'badge-info' : 'badge-warning'}">
+                <span class="badge ${u.role === 'Admin' ? 'badge-danger' : 'badge-info'}">
                   ${u.role}
                 </span>
               </div>
@@ -1949,13 +1810,10 @@ async function renderUsersView(container: HTMLElement) {
             </button>
           </div>
 
-          <!-- Matriz de permisos activos -->
           <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid #f1f5f9; font-size: 0.7rem;">
-            <span class="badge ${u.canManageInventory ? 'badge-success' : 'badge-danger'}">📦 Inventario: ${u.canManageInventory ? 'SI' : 'NO'}</span>
-            <span class="badge ${u.canAdjustStock ? 'badge-success' : 'badge-danger'}">🔄 Stock +/-: ${u.canAdjustStock ? 'SI' : 'NO'}</span>
+            <span class="badge ${u.canManageInventory ? 'badge-success' : 'badge-danger'}">📦 Stock: ${u.canManageInventory ? 'SI' : 'NO'}</span>
             <span class="badge ${u.canManageWorkOrders ? 'badge-success' : 'badge-danger'}">🔧 Órdenes: ${u.canManageWorkOrders ? 'SI' : 'NO'}</span>
             <span class="badge ${u.canManageInvoices ? 'badge-success' : 'badge-danger'}">🧾 Facturación: ${u.canManageInvoices ? 'SI' : 'NO'}</span>
-            <span class="badge ${u.canManageUsers ? 'badge-success' : 'badge-danger'}">🛡️ Admin: ${u.canManageUsers ? 'SI' : 'NO'}</span>
           </div>
         </div>
       `).join('');
@@ -1980,7 +1838,6 @@ async function renderUsersView(container: HTMLElement) {
   loadUsers();
 }
 
-// Modal Crear Usuario
 function openNewUserModal(onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -2002,8 +1859,8 @@ function openNewUserModal(onSuccess?: () => void) {
         </div>
 
         <div class="form-group">
-          <label>Correo Electrónico *</label>
-          <input type="email" id="uEmail" class="form-control" placeholder="mario@gestix.com" required />
+          <label>Usuario / Correo *</label>
+          <input type="text" id="uEmail" class="form-control" placeholder="mario" required />
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
@@ -2013,45 +1870,30 @@ function openNewUserModal(onSuccess?: () => void) {
           </div>
 
           <div class="form-group">
-            <label>Rol Principal</label>
+            <label>Rol</label>
             <select id="uRole" class="form-control">
-              <option value="Tecnico">Técnico de Taller</option>
-              <option value="Recepcionista">Recepcionista / Mostrador</option>
-              <option value="Facturacion">Facturación / Cobranza</option>
-              <option value="Admin">Administrador Total</option>
+              <option value="Tecnico">Técnico</option>
+              <option value="Recepcionista">Recepcionista</option>
+              <option value="Admin">Admin</option>
             </select>
           </div>
         </div>
 
         <div style="margin: 1rem 0; padding-top: 0.5rem; border-top: 1px solid #e2e8f0;">
-          <label style="font-size: 0.85rem; font-weight: 700; color: var(--brand-primary); margin-bottom: 0.5rem; display: block;">Asignación de Permisos Granulares</label>
+          <label style="font-size: 0.85rem; font-weight: 700; color: var(--brand-primary); margin-bottom: 0.5rem; display: block;">Permisos</label>
           
           <div style="display: flex; flex-direction: column; gap: 0.5rem;">
             <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="permInv" checked /> Gestionar Inventario (Crear/Editar Repuestos)
+              <input type="checkbox" id="permInv" checked /> Inventario y Stock
             </label>
             <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="permStock" checked /> Ajustar Stock (+ / - Entrada y Salida)
+              <input type="checkbox" id="permOrders" checked /> Recepción de Equipos
             </label>
             <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="permOrders" checked /> Recepción de Equipos y Órdenes
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="permQuot" checked /> Crear y Gestionar Cotizaciones
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="permInvcs" checked /> Emitir Facturas y Cobranzas
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="permClients" checked /> Directorio de Clientes
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 700;">
-              <input type="checkbox" id="permUsers" /> Administrar Usuarios y Seguridad (Admin)
+              <input type="checkbox" id="permInvcs" checked /> Facturación y Cobros
             </label>
           </div>
         </div>
-
-        <div id="uError" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 0.8rem; display: none; background: #fee2e2; padding: 0.6rem; border-radius: 8px;"></div>
 
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
           <button type="button" id="modalCancel" class="btn-secondary" style="flex: 1;">Cancelar</button>
@@ -2069,11 +1911,8 @@ function openNewUserModal(onSuccess?: () => void) {
   modalDiv.querySelector('#modalCancel')?.addEventListener('click', close);
 
   const form = modalDiv.querySelector('#userForm') as HTMLFormElement;
-  const errDiv = modalDiv.querySelector('#uError') as HTMLDivElement;
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    errDiv.style.display = 'none';
 
     const userData = {
       fullName: (modalDiv.querySelector('#uFullName') as HTMLInputElement).value,
@@ -2081,26 +1920,20 @@ function openNewUserModal(onSuccess?: () => void) {
       password: (modalDiv.querySelector('#uPass') as HTMLInputElement).value,
       role: (modalDiv.querySelector('#uRole') as HTMLSelectElement).value,
       canManageInventory: (modalDiv.querySelector('#permInv') as HTMLInputElement).checked,
-      canAdjustStock: (modalDiv.querySelector('#permStock') as HTMLInputElement).checked,
+      canAdjustStock: true,
       canManageWorkOrders: (modalDiv.querySelector('#permOrders') as HTMLInputElement).checked,
-      canManageQuotations: (modalDiv.querySelector('#permQuot') as HTMLInputElement).checked,
+      canManageQuotations: true,
       canManageInvoices: (modalDiv.querySelector('#permInvcs') as HTMLInputElement).checked,
-      canManageClients: (modalDiv.querySelector('#permClients') as HTMLInputElement).checked,
-      canManageUsers: (modalDiv.querySelector('#permUsers') as HTMLInputElement).checked,
+      canManageClients: true,
+      canManageUsers: false,
     };
 
-    try {
-      await api.createUser(userData);
-      close();
-      if (onSuccess) onSuccess();
-    } catch (err: any) {
-      errDiv.innerText = err.message || 'Error al registrar usuario.';
-      errDiv.style.display = 'block';
-    }
+    await api.createUser(userData);
+    close();
+    if (onSuccess) onSuccess();
   });
 }
 
-// Modal Editar Usuario y Asignar/Quitar Permisos
 function openEditUserModal(user: any, onSuccess?: () => void) {
   const modalDiv = document.createElement('div');
   modalDiv.className = 'modal-backdrop';
@@ -2117,29 +1950,18 @@ function openEditUserModal(user: any, onSuccess?: () => void) {
       </div>
 
       <form id="editUserForm">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-          <div class="form-group">
-            <label>Rol</label>
-            <select id="editURole" class="form-control">
-              <option value="Tecnico" ${user.role === 'Tecnico' ? 'selected' : ''}>Técnico</option>
-              <option value="Recepcionista" ${user.role === 'Recepcionista' ? 'selected' : ''}>Recepcionista</option>
-              <option value="Facturacion" ${user.role === 'Facturacion' ? 'selected' : ''}>Facturación</option>
-              <option value="Admin" ${user.role === 'Admin' ? 'selected' : ''}>Admin</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Estado</label>
-            <select id="editUActive" class="form-control">
-              <option value="true" ${user.isActive ? 'selected' : ''}>Activo</option>
-              <option value="false" ${!user.isActive ? 'selected' : ''}>Deshabilitado</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label>Rol</label>
+          <select id="editURole" class="form-control">
+            <option value="Tecnico" ${user.role === 'Tecnico' ? 'selected' : ''}>Técnico</option>
+            <option value="Recepcionista" ${user.role === 'Recepcionista' ? 'selected' : ''}>Recepcionista</option>
+            <option value="Admin" ${user.role === 'Admin' ? 'selected' : ''}>Admin</option>
+          </select>
         </div>
 
         <div class="form-group">
           <label>Cambiar Contraseña (Opcional)</label>
-          <input type="password" id="editUPass" class="form-control" placeholder="Dejar en blanco para mantener actual" />
+          <input type="password" id="editUPass" class="form-control" placeholder="Dejar en blanco para mantener" />
         </div>
 
         <div style="margin: 1rem 0; padding-top: 0.5rem; border-top: 1px solid #e2e8f0;">
@@ -2150,34 +1972,17 @@ function openEditUserModal(user: any, onSuccess?: () => void) {
               <input type="checkbox" id="ePermInv" ${user.canManageInventory ? 'checked' : ''} /> Modificar Inventario
             </label>
             <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="ePermStock" ${user.canAdjustStock ? 'checked' : ''} /> Ajustar Stock (+ / -)
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
               <input type="checkbox" id="ePermOrders" ${user.canManageWorkOrders ? 'checked' : ''} /> Recepción y Reparaciones
             </label>
             <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="ePermQuot" ${user.canManageQuotations ? 'checked' : ''} /> Gestionar Cotizaciones
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
               <input type="checkbox" id="ePermInvcs" ${user.canManageInvoices ? 'checked' : ''} /> Facturar y Cobrar
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="ePermClients" ${user.canManageClients ? 'checked' : ''} /> Modificar Clientes
-            </label>
-            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 700;">
-              <input type="checkbox" id="ePermUsers" ${user.canManageUsers ? 'checked' : ''} /> Gestionar Otros Usuarios y Permisos
             </label>
           </div>
         </div>
 
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-          ${user.email !== 'admin@gestix.com' ? `
-            <button type="button" id="btnDelUser" class="btn-secondary" style="color: var(--danger); border-color: #fee2e2;">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          ` : ''}
           <button type="submit" class="btn-primary" style="flex: 1;">
-            <i class="fa-solid fa-check"></i> Actualizar Permisos
+            <i class="fa-solid fa-check"></i> Actualizar
           </button>
         </div>
       </form>
@@ -2188,14 +1993,6 @@ function openEditUserModal(user: any, onSuccess?: () => void) {
   const close = () => modalDiv.remove();
   modalDiv.querySelector('#modalClose')?.addEventListener('click', close);
 
-  modalDiv.querySelector('#btnDelUser')?.addEventListener('click', async () => {
-    if (confirm(`¿Eliminar al usuario ${user.fullName}?`)) {
-      await api.deleteUser(user.id);
-      close();
-      if (onSuccess) onSuccess();
-    }
-  });
-
   const form = modalDiv.querySelector('#editUserForm') as HTMLFormElement;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2204,15 +2001,15 @@ function openEditUserModal(user: any, onSuccess?: () => void) {
       fullName: user.fullName,
       email: user.email,
       role: (modalDiv.querySelector('#editURole') as HTMLSelectElement).value,
-      isActive: (modalDiv.querySelector('#editUActive') as HTMLSelectElement).value === 'true',
+      isActive: true,
       password: (modalDiv.querySelector('#editUPass') as HTMLInputElement).value || null,
       canManageInventory: (modalDiv.querySelector('#ePermInv') as HTMLInputElement).checked,
-      canAdjustStock: (modalDiv.querySelector('#ePermStock') as HTMLInputElement).checked,
+      canAdjustStock: true,
       canManageWorkOrders: (modalDiv.querySelector('#ePermOrders') as HTMLInputElement).checked,
-      canManageQuotations: (modalDiv.querySelector('#ePermQuot') as HTMLInputElement).checked,
+      canManageQuotations: true,
       canManageInvoices: (modalDiv.querySelector('#ePermInvcs') as HTMLInputElement).checked,
-      canManageClients: (modalDiv.querySelector('#ePermClients') as HTMLInputElement).checked,
-      canManageUsers: (modalDiv.querySelector('#ePermUsers') as HTMLInputElement).checked,
+      canManageClients: true,
+      canManageUsers: user.role === 'Admin',
     };
 
     await api.updateUser(user.id, updatedUser);
@@ -2222,8 +2019,201 @@ function openEditUserModal(user: any, onSuccess?: () => void) {
 }
 
 // ----------------------------------------------------
-// Helpers de UI
+// 10. FUNCIONES DE IMPRESIÓN Y GUARDADO EN PDF
 // ----------------------------------------------------
+function printWorkOrderReceipt(order: any) {
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.write(`
+    <html>
+      <head>
+        <title>Orden de Recepción - ${order.orderNumber}</title>
+        <style>
+          body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 25px; color: #1e293b; }
+          .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; }
+          .title { font-size: 22px; font-weight: bold; color: #1e3a8a; }
+          .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+          .row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+          .footer { margin-top: 30px; font-size: 11px; color: #64748b; text-align: center; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <div class="title">GESTIX - TALLER DE REPARACIÓN</div>
+            <div style="font-size: 12px; color: #64748b;">Comprobante de Recepción de Equipo</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 16px; font-weight: bold; color: #1e3a8a;">${order.orderNumber}</div>
+            <div style="font-size: 12px;">${new Date(order.entryDate || Date.now()).toLocaleDateString()}</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="row"><b>Cliente:</b> <span>${order.client?.fullName || 'Cliente General'}</span></div>
+          <div class="row"><b>Teléfono:</b> <span>${order.client?.phone || 'No especificado'}</span></div>
+        </div>
+
+        <div class="box">
+          <div class="row"><b>Equipo:</b> <span>${order.brand} ${order.model} (${order.deviceType})</span></div>
+          <div class="row"><b>Número de Serie:</b> <span>${order.serialNumber || 'N/A'}</span></div>
+          <div class="row"><b>PIN / Clave:</b> <span>${order.passcode || 'Sin clave'}</span></div>
+          <div class="row"><b>Accesorios:</b> <span>${order.accessoriesReceived || 'Solo equipo'}</span></div>
+          <div class="row" style="margin-top: 10px; border-top: 1px solid #f1f5f9; padding-top: 8px;">
+            <b>Falla Reportada:</b> <span>${order.reportedIssue}</span>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="row"><b>Estado:</b> <span>${order.status}</span></div>
+          <div class="row"><b>Abono / Anticipo:</b> <span style="font-weight: bold; color: #10b981;">${CURRENCY} ${(order.advancePayment || 0).toFixed(2)}</span></div>
+        </div>
+
+        <div class="footer">
+          Conserve este comprobante para retirar su equipo. Garantía en mano de obra calificada.
+        </div>
+        <script>window.print();</script>
+      </body>
+    </html>
+  `);
+  win.document.close();
+}
+
+function printQuotationReceipt(q: any) {
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.write(`
+    <html>
+      <head>
+        <title>Cotización - ${q.quotationNumber}</title>
+        <style>
+          body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 25px; color: #1e293b; }
+          .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; }
+          .title { font-size: 22px; font-weight: bold; color: #1e3a8a; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+          th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; font-size: 13px; }
+          th { background: #f1f5f9; color: #1e3a8a; }
+          .total-box { margin-top: 15px; text-align: right; font-size: 16px; font-weight: bold; color: #1e3a8a; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <div class="title">GESTIX - PRESUPUESTO</div>
+            <div style="font-size: 12px; color: #64748b;">${q.title}</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 16px; font-weight: bold; color: #1e3a8a;">${q.quotationNumber}</div>
+            <div style="font-size: 12px;">Fecha: ${new Date(q.createdAt || Date.now()).toLocaleDateString()}</div>
+          </div>
+        </div>
+
+        <div><b>Cliente:</b> ${q.client?.fullName || 'Cliente General'}</div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Cant</th>
+              <th>Descripción</th>
+              <th>Precio Unit (${CURRENCY})</th>
+              <th>Total (${CURRENCY})</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${q.items.map((it: any) => `
+              <tr>
+                <td>${it.quantity}</td>
+                <td>${it.description}</td>
+                <td>${CURRENCY} ${it.unitPrice.toFixed(2)}</td>
+                <td>${CURRENCY} ${it.subtotal.toFixed(2)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="total-box">
+          Total Cotización: ${CURRENCY} ${q.total.toFixed(2)}
+        </div>
+
+        ${q.notes ? `<div style="margin-top: 20px; font-size: 12px; color: #64748b;"><b>Términos:</b> ${q.notes}</div>` : ''}
+
+        <script>window.print();</script>
+      </body>
+    </html>
+  `);
+  win.document.close();
+}
+
+function printInvoiceReceipt(inv: any) {
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.write(`
+    <html>
+      <head>
+        <title>Factura - ${inv.invoiceNumber}</title>
+        <style>
+          body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 25px; color: #1e293b; }
+          .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; }
+          .title { font-size: 22px; font-weight: bold; color: #1e3a8a; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+          th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; font-size: 13px; }
+          th { background: #f1f5f9; color: #1e3a8a; }
+          .total-box { margin-top: 15px; text-align: right; font-size: 18px; font-weight: bold; color: #1e3a8a; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <div class="title">GESTIX - FACTURA / RECIBO</div>
+            <div style="font-size: 12px; color: #64748b;">Comprobante de Servicio y Venta</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 16px; font-weight: bold; color: #1e3a8a;">${inv.invoiceNumber}</div>
+            <div style="font-size: 12px;">Fecha: ${new Date(inv.issuedAt || Date.now()).toLocaleDateString()}</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <div><b>Cliente:</b> ${inv.client?.fullName || 'Cliente General'}</div>
+          <div><b>Método de Pago:</b> ${inv.paymentMethod} (${inv.paymentStatus})</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Cant</th>
+              <th>Descripción</th>
+              <th>Precio Unit (${CURRENCY})</th>
+              <th>Total (${CURRENCY})</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${inv.items.map((it: any) => `
+              <tr>
+                <td>${it.quantity}</td>
+                <td>${it.description}</td>
+                <td>${CURRENCY} ${it.unitPrice.toFixed(2)}</td>
+                <td>${CURRENCY} ${it.subtotal.toFixed(2)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="total-box">
+          TOTAL PAGADO: ${CURRENCY} ${inv.total.toFixed(2)}
+        </div>
+
+        <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #64748b;">
+          ¡Gracias por su preferencia!
+        </div>
+
+        <script>window.print();</script>
+      </body>
+    </html>
+  `);
+  win.document.close();
+}
+
 function getStatusBadgeClass(status: string) {
   switch (status) {
     case 'Recibido': return 'badge-info';
@@ -2232,10 +2222,8 @@ function getStatusBadgeClass(status: string) {
     case 'EnReparacion': return 'badge-cyan';
     case 'Listo': return 'badge-success';
     case 'Entregado': return 'badge-success';
-    case 'Cancelado': return 'badge-danger';
     default: return 'badge-info';
   }
 }
 
-// Iniciar aplicación
 document.addEventListener('DOMContentLoaded', initApp);

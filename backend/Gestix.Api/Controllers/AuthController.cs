@@ -30,13 +30,14 @@ namespace Gestix.Api.Controllers
         {
             if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
             {
-                return BadRequest(new { message = "Por favor ingrese correo y contraseña." });
+                return BadRequest(new { message = "Por favor ingrese usuario y contraseña." });
             }
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.Trim().ToLower());
+            var input = dto.Email.Trim().ToLower();
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == input || (input == "admin" && u.Role == "Admin"));
             if (user == null || !user.IsActive)
             {
-                return Unauthorized(new { message = "Credenciales incorrectas o usuario deshabilitado." });
+                return Unauthorized(new { message = "Credenciales incorrectas o usuario no encontrado." });
             }
 
             bool isValid = SkuGeneratorService.VerifyPassword(dto.Password, user.PasswordHash);

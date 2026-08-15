@@ -54,17 +54,66 @@ namespace Gestix.Api.Controllers
             return Ok(invoice);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Invoice invoice)
+        public class CreateInvoiceDto
         {
-            if (invoice.ClientId <= 0)
+            public int? ClientId { get; set; }
+            public string? ClientName { get; set; }
+            public string? ClientPhone { get; set; }
+            public string PaymentMethod { get; set; } = "Efectivo";
+            public string PaymentStatus { get; set; } = "Pagado";
+            public decimal TaxRate { get; set; } = 0;
+            public decimal Discount { get; set; } = 0;
+            public string Notes { get; set; } = string.Empty;
+            public int? QuotationId { get; set; }
+            public int? WorkOrderId { get; set; }
+            public List<InvoiceItem> Items { get; set; } = new();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateInvoiceDto dto)
+        {
+            int clientId = dto.ClientId ?? 0;
+            if (clientId <= 0 && !string.IsNullOrWhiteSpace(dto.ClientName))
             {
-                return BadRequest(new { message = "Debe asignar un cliente para la factura." });
+                var existingClient = await _context.Clients.FirstOrDefaultAsync(c => c.FullName.ToLower() == dto.ClientName.Trim().ToLower());
+                if (existingClient != null)
+                {
+                    clientId = existingClient.Id;
+                }
+                else
+                {
+                    var newClient = new Client
+                    {
+                        FullName = dto.ClientName.Trim(),
+                        Phone = dto.ClientPhone?.Trim() ?? string.Empty,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Clients.Add(newClient);
+                    await _context.SaveChangesAsync();
+                    clientId = newClient.Id;
+                }
+            }
+
+            if (clientId <= 0)
+            {
+                return BadRequest(new { message = "Debe ingresar el nombre del cliente para facturar." });
             }
 
             int count = await _context.Invoices.CountAsync() + 1;
-            invoice.InvoiceNumber = $"GSTX-FAC-{count:D4}";
-            invoice.IssuedAt = DateTime.UtcNow;
+            var invoice = new Invoice
+            {
+                InvoiceNumber = $"GSTX-FAC-{count:D4}",
+                ClientId = clientId,
+                PaymentMethod = dto.PaymentMethod,
+                PaymentStatus = dto.PaymentStatus,
+                TaxRate = dto.TaxRate,
+                Discount = dto.Discount,
+                Notes = dto.Notes,
+                QuotationId = dto.QuotationId,
+                WorkOrderId = dto.WorkOrderId,
+                IssuedAt = DateTime.UtcNow,
+                Items = dto.Items
+            };
 
             decimal subtotal = 0;
             foreach (var item in invoice.Items)
@@ -72,7 +121,6 @@ namespace Gestix.Api.Controllers
                 item.Subtotal = item.Quantity * item.UnitPrice;
                 subtotal += item.Subtotal;
 
-                // Descontar del inventario si está asociado a un producto
                 if (item.ProductId.HasValue && item.ProductId.Value > 0)
                 {
                     var product = await _context.Products.FindAsync(item.ProductId.Value);
@@ -89,7 +137,7 @@ namespace Gestix.Api.Controllers
                             PreviousStock = oldStock,
                             NewStock = product.Stock,
                             Reason = $"Venta / Factura {invoice.InvoiceNumber}",
-                            ChangedBy = "Sistema Facturación",
+                            ChangedBy = "Facturación",
                             Timestamp = DateTime.UtcNow
                         });
                     }
@@ -107,7 +155,6 @@ namespace Gestix.Api.Controllers
 
             _context.Invoices.Add(invoice);
 
-            // Si proviene de una cotización, marcarla como Facturada
             if (invoice.QuotationId.HasValue && invoice.QuotationId.Value > 0)
             {
                 var quot = await _context.Quotations.FindAsync(invoice.QuotationId.Value);
